@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Дни рождения</title>
+  <meta name="theme-color" content="#FFEB3B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Дни рождения" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f4f1f8;
+      --outline: #cac4d0;
+      --primary: #6750a4;
+      --primary-text: #ffffff;
+      --text: #1d1b20;
+      --text-muted: #49454f;
+      --error: #b3261e;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+      background: var(--bg);
+      color: var(--text);
+      overscroll-behavior-y: none;
+    }
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      padding-top: 4px;
+    }
+    .header-banner {
+      position: relative;
+      margin: 0 16px;
+      min-height: 54px;
+      background: #FFEB3B;
+      border: 1px solid var(--outline);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 4px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #fireworksCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .header-title {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      font-size: 24px;
+      line-height: 26px;
+      font-weight: 700;
+      color: #D32F2F;
+      margin-top: 2px;
+    }
+    .header-author {
+      position: relative;
+      z-index: 1;
+      text-align: right;
+      font-size: 8.5px;
+      line-height: 10px;
+      color: #424242;
+      white-space: nowrap;
+    }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e7e0ec;
+      margin-top: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      height: 38px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .screen {
+      display: none;
+      padding: 16px;
+    }
+    .screen.active {
+      display: block;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field select {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      font-size: 16px;
+      border: 1px solid #79747e;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+    .summary-box {
+      margin-top: 12px;
+      line-height: 1.65;
+      font-size: 16px;
+    }
+    .actions-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: var(--primary);
+      color: var(--primary-text);
+      border: none;
+      border-radius: 20px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active {
+      opacity: 0.85;
+    }
+    .status-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 10px 6px 10px 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-index {
+      min-width: 28px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+    .card-body {
+      flex: 1;
+      line-height: 1.35;
+    }
+    .line-0 { font-size: 18px; font-weight: 700; color: #6A1B9A; }
+    .line-1 { font-size: 14px; font-weight: 700; color: #0D47A1; }
+    .line-2 { font-size: 14px; font-weight: 700; color: #1B5E20; }
+    .line-3 { font-size: 14px; font-weight: 700; color: #5D4037; }
+    .move-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 4px;
+    }
+    .move-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 16px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal h3 {
+      margin: 0 0 14px 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .modal-footer {
+      display: flex;
+      align-items: center;
+      margin-top: 16px;
+      gap: 6px;
+    }
+    .text-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .text-btn.danger {
+      color: var(--error);
+    }
+    .spacer {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="header-banner">
+      <canvas id="fireworksCanvas"></canvas>
+      <div class="header-title">Дни рождения</div>
+      <div class="header-author">разработчик Андриянов Яков Юрьевич</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="age">Возраст</button>
+      <button class="tab-btn" data-tab="birthdays">Дни рождения</button>
+    </div>
+  </div>
+
+  <div id="screen-age" class="screen active">
+    <div class="field">
+      <label for="calcYear">Год рождения</label>
+      <input id="calcYear" type="tel" inputmode="numeric" maxlength="4" placeholder="введите год рождения" />
+    </div>
+    <div class="field">
+      <label for="calcMonth">Месяц (необязательно)</label>
+      <select id="calcMonth">
+        <option value="0">Не выбран</option>
+        <option value="1">Январь</option>
+        <option value="2">Февраль</option>
+        <option value="3">Март</option>
+        <option value="4">Апрель</option>
+        <option value="5">Май</option>
+        <option value="6">Июнь</option>
+        <option value="7">Июль</option>
+        <option value="8">Август</option>
+        <option value="9">Сентябрь</option>
+        <option value="10">Октябрь</option>
+        <option value="11">Ноябрь</option>
+        <option value="12">Декабрь</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="calcDay">День (необязательно)</label>
+      <input id="calcDay" type="tel" inputmode="numeric" maxlength="2" />
+    </div>
+    <div id="ageResult" class="summary-box"></div>
+  </div>
+
+  <div id="screen-birthdays" class="screen">
+    <div class="actions-row">
+      <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
+      <button id="btnAdd" class="btn">Добавить</button>
+      <button id="btnSort" class="btn">Сортировка</button>
+      <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
+    </div>
+    <div id="statusText" class="status-text" style="display:none"></div>
+    <div id="cardsList" class="cards-list"></div>
+  </div>
+
+  <div id="editModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Редактировать запись</h3>
+      <div class="field">
+        <label for="editName">Имя</label>
+        <input id="editName" type="text" autocapitalize="words" />
+      </div>
+      <div class="field">
+        <label for="editDay">День</label>
+        <input id="editDay" type="tel" inputmode="numeric" maxlength="2" />
+      </div>
+      <div class="field">
+        <label for="editMonth">Месяц</label>
+        <select id="editMonth">
+          <option value="1">Январь</option>
+          <option value="2">Февраль</option>
+          <option value="3">Март</option>
+          <option value="4">Апрель</option>
+          <option value="5">Май</option>
+          <option value="6">Июнь</option>
+          <option value="7">Июль</option>
+          <option value="8">Август</option>
+          <option value="9">Сентябрь</option>
+          <option value="10">Октябрь</option>
+          <option value="11">Ноябрь</option>
+          <option value="12">Декабрь</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="editYear">Год</label>
+        <input id="editYear" type="tel" inputmode="numeric" maxlength="4" />
+      </div>
+      <div class="modal-footer">
+        <button id="btnDelete" class="text-btn danger">Удалить</button>
+        <div class="spacer"></div>
+        <button id="btnCancel" class="text-btn">Отмена</button>
+        <button id="btnSave" class="text-btn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "birthdays_records_v1";
+    const EASTERN_ANIMALS = [
+      "Крыса", "Бык", "Тигр", "Кролик", "Дракон", "Змея",
+      "Лошадь", "Коза", "Обезьяна", "Петух", "Собака", "Кабан"
+    ];
+
+    function easternAnimal(year) {
+      const idx = (((year - 1900) % 12) + 12) % 12;
+      return EASTERN_ANIMALS[idx];
+    }
+function zodiacSign(day, month) {
+      switch (month) {
+        case 1: return day < 20 ? "Козерог" : "Водолей";
+        case 2: return day < 19 ? "Водолей" : "Рыбы";
+        case 3: return day < 21 ? "Рыбы" : "Овен";
+        case 4: return day < 20 ? "Овен" : "Телец";
+        case 5: return day < 21 ? "Телец" : "Близнецы";
+        case 6: return day < 21 ? "Близнецы" : "Рак";
+        case 7: return day < 23 ? "Рак" : "Лев";
+        case 8: return day < 23 ? "Лев" : "Дева";
+        case 9: return day < 23 ? "Дева" : "Весы";
+        case 10: return day < 24 ? "Весы" : "Скорпион";
+        case 11: return day < 22 ? "Скорпион" : "Стрелец";
+        default: return day < 22 ? "Стрелец" : "Козерог";
+      }
+    }
+
+    function yearsWord(age) {
+      if (age > 110) return "лет";
+      const mod100 = age % 100;
+      if (mod100 >= 11 && mod100 <= 14) return "лет";
+      const mod10 = age % 10;
+      if (mod10 === 1) return "год";
+      if (mod10 >= 2 && mod10 <= 4) return "года";
+      return "лет";
+    }
+
+    function daysWord(days) {
+      const mod100 = days % 100;
+      if (mod100 >= 11 && mod100 <= 14) return "дней";
+      const mod10 = days % 10;
+      if (mod10 === 1) return "день";
+      if (mod10 >= 2 && mod10 <= 4) return "дня";
+      return "дней";
+    }
+
+    function daysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    function diffCalendarPeriod(start, end) {
+      let years = end.getFullYear() - start.getFullYear();
+      let months = end.getMonth() - start.getMonth();
+      let days = end.getDate() - start.getDate();
+      if (days < 0) {
+        months -= 1;
+        const prevMonthDays = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+        days += prevMonthDays;
+      }
+      if (months < 0) {
+        years -= 1;
+        months += 12;
+      }
+      return { years, months, days };
+    }
+
+    function calculateAgeSummary(year, month, day) {
+      const now = new Date();
+      if (year < 1900 || year > now.getFullYear()) return null;
+      const animal = easternAnimal(year);
+      if (!month || !day) {
+        return {
+          years: Math.max(0, now.getFullYear() - year),
+          easternAnimal: animal
+        };
+      }
+      const maxDay = daysInMonth(year, month);
+      if (day < 1 || day > maxDay) return null;
+      const birthStart = new Date(year, month - 1, day, 0, 0, 0, 0);
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      if (birthStart > todayStart) return null;
+      const period = diffCalendarPeriod(birthStart, todayStart);
+      const elapsedMs = now.getTime() - birthStart.getTime();
+      return {
+        years: period.years,
+        monthsAfterYears: period.months,
+        daysAfterMonths: period.days,
+        exactDays: Math.floor(elapsedMs / 86400000),
+        exactHours: Math.floor(elapsedMs / 3600000),
+        zodiac: zodiacSign(day, month),
+        easternAnimal: animal
+      };
+    }
+
+    function daysUntilNextBirthday(day, month, today) {
+      function dateInYear(targetYear) {
+        const maxD = daysInMonth(targetYear, month);
+        return new Date(targetYear, month - 1, Math.min(day, maxD), 0, 0, 0, 0);
+      }
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
+      let next = dateInYear(today.getFullYear());
+      if (next < todayStart) {
+        next = dateInYear(today.getFullYear() + 1);
+      }
+      return Math.round((next.getTime() - todayStart.getTime()) / 86400000);
+    }
+
+    function formatRecordLines(rec, today) {
+      const dd = String(rec.day).padStart(2, "0");
+      const mm = String(rec.month).padStart(2, "0");
+      const zodiac = zodiacSign(rec.day, rec.month);
+      const daysLeft = daysUntilNextBirthday(rec.day, rec.month, today);
+      const leftText = daysLeft === 0
+        ? "День рождения сегодня"
+        : `День рождения через ${daysLeft} ${daysWord(daysLeft)}`;
+
+      if (!rec.year) {
+        return [`${rec.name} ${dd}.${mm}`, "год не указан", leftText, zodiac];
+      }
+
+      const maxD = daysInMonth(rec.year, rec.month);
+      const safeDay = Math.min(rec.day, maxD);
+      const birthDate = new Date(rec.year, rec.month - 1, safeDay, 0, 0, 0, 0);
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
+      const animal = easternAnimal(rec.year);
+
+      if (birthDate > todayStart) {
+        return [`${rec.name} ${dd}.${mm}.${rec.year}`, "дата в будущем", leftText, `${zodiac} \\ ${animal}`];
+      }
+
+      const period = diffCalendarPeriod(birthDate, todayStart);
+      const daysSinceMonth = daysLeft === 0 ? 1 : period.days;
+      return [
+        `${rec.name} ${dd}.${mm}.${rec.year}`,
+        `${period.years} ${yearsWord(period.years)}, ${period.months} мес., ${daysSinceMonth} дн.`,
+        leftText,
+        `${zodiac} \\ ${animal}`
+      ];
+    }
+
+    // Салют в шапке
+    (function initFireworks() {
+      const canvas = document.getElementById("fireworksCanvas");
+      const ctx = canvas.getContext("2d");
+                  const palette = [
+        new Array(229, 57, 53),
+        new Array(251, 140, 0),
+        new Array(46, 125, 50),
+        new Array(21, 101, 192)
+      ];
+
+
+
+      function lerpColor(colors, progress) {
+        if (colors.length === 1) return colors[0];
+        const scaled = Math.max(0, Math.min(1, progress)) * (colors.length - 1);
+        const idx = Math.min(Math.floor(scaled), colors.length - 2);
+        const f = scaled - idx;
+        return [
+          Math.round(colors[idx][0] + (colors[idx + 1][0] - colors[idx][0]) * f),
+          Math.round(colors[idx][1] + (colors[idx + 1][1] - colors[idx][1]) * f),
+          Math.round(colors[idx][2] + (colors[idx + 1][2] - colors[idx][2]) * f)
+        ];
+      }
+
+      function drawBurst(cycle, cx, cy, maxRadius, rays, colors, phaseShift) {
+        const t = (cycle + phaseShift) % 1;
+        const alpha = t < 0.15 ? t / 0.15 : Math.max(0, Math.min(1, (1 - t) / 0.85));
+        if (alpha <= 0.01) return;
+        const [r, g, b] = lerpColor(colors, t);
+        const spread = maxRadius * (0.2 + 0.8 * t);
+        const gravity = 5 * t * t;
+
+        for (let i = 0; i < rays; i++) {
+          const angle = (2 * Math.PI * i) / rays;
+          const factor = i % 2 === 0 ? 1 : 0.68;
+          const inner = spread * 0.35 * factor;
+          const outer = spread * factor;
+
+          ctx.strokeStyle = `rgba(${r},${g},${b},${0.6 * alpha})`;
+          ctx.lineWidth = 1.6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner + gravity * 0.4);
+          ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer + gravity);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(${r},${g},${b},${0.85 * alpha})`;
+          ctx.beginPath();
+          ctx.arc(
+            cx + Math.cos(angle) * (outer + 2),
+            cy + Math.sin(angle) * (outer + 2) + gravity,
+            1.6 * (1 - 0.35 * t),
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+
+        if (t < 0.35) {
+          ctx.fillStyle = `rgba(255,255,255,${(1 - t / 0.35) * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function render(now) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        const cycle = (now % 2800) / 2800;
+        drawBurst(cycle, rect.width * 0.12, rect.height * 0.36, 20, 10, palette, 0.00);
+        drawBurst(cycle, rect.width * 0.25, rect.height * 0.68, 13, 8, [[255, 255, 255]], 0.32);
+        drawBurst(cycle, rect.width * 0.86, rect.height * 0.34, 19, 10, palette, 0.55);
+        drawBurst(cycle, rect.width * 0.74, rect.height * 0.60, 12, 8, palette, 0.80);
+        ctx.restore();
+        requestAnimationFrame(render);
+      }
+      requestAnimationFrame(render);
+    })();
+
+    // Переключение вкладок
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("screen-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Калькулятор возраста
+    const calcYear = document.getElementById("calcYear");
+    const calcMonth = document.getElementById("calcMonth");
+    const calcDay = document.getElementById("calcDay");
+    const ageResult = document.getElementById("ageResult");
+
+    calcYear.addEventListener("focus", () => { calcYear.value = ""; updateAgeCalc(); });
+    calcDay.addEventListener("focus", () => { calcDay.value = ""; updateAgeCalc(); });
+
+    calcYear.addEventListener("input", () => {
+      calcYear.value = calcYear.value.replace(/\D/g, "").slice(0, 4);
+      if (calcYear.value.length === 4) calcYear.blur();
+      updateAgeCalc();
+    });
+
+    calcDay.addEventListener("input", () => {
+      calcDay.value = calcDay.value.replace(/\D/g, "").slice(0, 2);
+      if (calcDay.value.length === 2) calcDay.blur();
+      updateAgeCalc();
+    });
+
+    calcMonth.addEventListener("change", updateAgeCalc);
+
+    function updateAgeCalc() {
+      const y = parseInt(calcYear.value, 10);
+      if (isNaN(y)) {
+        ageResult.innerHTML = "";
+        return;
+      }
+      const m = parseInt(calcMonth.value, 10) || null;
+      const d = parseInt(calcDay.value, 10) || null;
+      const summary = calculateAgeSummary(y, m, d);
+      if (!summary) {
+        ageResult.textContent = "Проверьте год и число выбранного месяца";
+        return;
+      }
+      let html = `<div>Возраст: ${summary.years} ${yearsWord(summary.years)}`;
+      if (summary.monthsAfterYears != null && summary.daysAfterMonths != null) {
+        html += `, ${summary.monthsAfterYears} мес., ${summary.daysAfterMonths} дн.`;
+      }
+      html += `</div>`;
+      if (summary.exactDays != null) html += `<div>Всего дней: ${summary.exactDays}</div>`;
+      if (summary.exactHours != null) html += `<div>Всего часов: ${summary.exactHours}</div>`;
+      if (summary.zodiac) html += `<div>Гороскоп: ${summary.zodiac}</div>`;
+      html += `<div>Символ года: ${summary.easternAnimal}</div>`;
+      ageResult.innerHTML = html;
+    }
+
+    // Список дней рождения
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let sortedByUpcoming = false;
+    let editingId = null;
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      renderList();
+    }
+
+    function setStatus(text) {
+      const el = document.getElementById("statusText");
+      if (!text) {
+        el.style.display = "none";
+      } else {
+        el.textContent = text;
+        el.style.display = "block";
+      }
+    }
+
+    function escapeHtml(str) {
+      const map = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      };
+      return str.replace(/[&<>"']/g, m => map[m]);
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("cardsList");
+      const today = new Date();
+      const displayed = sortedByUpcoming
+        ? [...records].sort((a, b) => daysUntilNextBirthday(a.day, a.month, today) - daysUntilNextBirthday(b.day, b.month, today))
+        : records;
+
+      listEl.innerHTML = "";
+      displayed.forEach((rec, idx) => {
+        const lines = formatRecordLines(rec, today);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-index">${idx + 1}.</div>
+          <div class="card-body">
+            <div class="line-0">${escapeHtml(lines[0])}</div>
+            <div class="line-1">${escapeHtml(lines[1])}</div>
+            <div class="line-2">${escapeHtml(lines[2])}</div>
+            <div class="line-3">${escapeHtml(lines[3])}</div>
+          </div>
+          ${!sortedByUpcoming ? `
+          <div class="move-controls">
+            <button class="move-btn" data-dir="-1">▲</button>
+            <button class="move-btn" data-dir="1">▼</button>
+          </div>` : ""}
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.classList.contains("move-btn")) return;
+          openModal(rec);
+        });
+
+        card.querySelectorAll(".move-btn").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const dir = parseInt(btn.dataset.dir, 10);
+            const from = records.findIndex(r => r.id === rec.id);
+            const to = from + dir;
+            if (to >= 0 && to < records.length) {
+              const [moved] = records.splice(from, 1);
+              records.splice(to, 0, moved);
+              saveRecords();
+            }
+          });
+        });
+
+        listEl.appendChild(card);
+      });
+    }
+
+    const btnSort = document.getElementById("btnSort");
+    btnSort.addEventListener("click", () => {
+      sortedByUpcoming = !sortedByUpcoming;
+      btnSort.textContent = sortedByUpcoming ? "вернуть" : "Сортировка";
+      renderList();
+    });
+
+    const modal = document.getElementById("editModal");
+    const editName = document.getElementById("editName");
+    const editDay = document.getElementById("editDay");
+    const editMonth = document.getElementById("editMonth");
+    const editYear = document.getElementById("editYear");
+    const btnDelete = document.getElementById("btnDelete");
+
+    function openModal(rec) {
+      const today = new Date();
+      editingId = rec ? rec.id : null;
+      document.getElementById("modalTitle").textContent = rec ? "Редактировать запись" : "Новая запись";
+      editName.value = rec ? rec.name : "";
+      editDay.value = rec ? rec.day : today.getDate();
+      editMonth.value = rec ? rec.month : today.getMonth() + 1;
+      editYear.value = rec && rec.year ? rec.year : "";
+      btnDelete.style.display = rec ? "inline-block" : "none";
+      modal.classList.add("open");
+    }
+
+    document.getElementById("btnAdd").addEventListener("click", () => openModal(null));
+    document.getElementById("btnCancel").addEventListener("click", () => modal.classList.remove("open"));
+
+    document.getElementById("btnSave").addEventListener("click", () => {
+      const month = parseInt(editMonth.value, 10) || 1;
+      const parsedYear = parseInt(editYear.value, 10) || null;
+      const maxD = daysInMonth(parsedYear || 2000, month);
+      const parsedDay = Math.max(1, Math.min(maxD, parseInt(editDay.value, 10) || 1));
+      const cleanName = editName.value.trim() || "Без имени";
+
+      if (editingId) {
+        records = records.map(r => r.id === editingId
+          ? { ...r, name: cleanName, day: parsedDay, month, year: parsedYear }
+          : r
+        );
+      } else {
+        records.push({ id: Date.now(), name: cleanName, day: parsedDay, month, year: parsedYear });
+      }
+      modal.classList.remove("open");
+      saveRecords();
+    });
+
+    btnDelete.addEventListener("click", () => {
+      if (editingId) {
+        records = records.filter(r => r.id !== editingId);
+        modal.classList.remove("open");
+        saveRecords();
+      }
+    });
+
+    // Импорт из .ics и .vcf
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("btnImportFile").addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const imported = parseImportedFile(text);
+      if (imported.length === 0) {
+        setStatus("В файле ничего не найдено — добавьте запись вручную");
+      } else {
+        const existingKeys = new Set(records.map(r => `${r.name.toLowerCase()}_${r.month}_${r.day}`));
+        let addedCount = 0;
+        imported.forEach((item, i) => {
+          const key = `${item.name.toLowerCase()}_${item.month}_${item.day}`;
+          if (!existingKeys.has(key)) {
+            records.push({ id: Date.now() + i, ...item });
+            existingKeys.add(key);
+            addedCount++;
+          }
+        });
+        saveRecords();
+        setStatus(`Найдено записей: ${imported.length} (добавлено новых: ${addedCount})`);
+      }
+      fileInput.value = "";
+    });
+
+    function parseImportedFile(text) {
+      const results = [];
+      const unfolded = text.replace(/\r?\n[ \t]/g, "");
+
+      const vcards = unfolded.split(/BEGIN:VCARD/i).slice(1);
+      vcards.forEach(card => {
+        const fnMatch = card.match(/^FN[^:]*:(.*)$/m);
+        const bdayMatch = card.match(/^BDAY[^:]*:(.*)$/m);
+        if (fnMatch && bdayMatch) {
+          const name = fnMatch[1].trim();
+          const raw = bdayMatch[1].trim();
+          const m1 = raw.match(/^--(\d{2})-?(\d{2})/);
+          const m2 = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (m1) results.push({ name, month: +m1[1], day: +m1[2], year: null });
+          else if (m2) results.push({ name, year: +m2[1], month: +m2[2], day: +m2[3] });
+        }
+      });
+
+      const events = unfolded.split(/BEGIN:VEVENT/i).slice(1);
+      events.forEach(ev => {
+        const sumMatch = ev.match(/^SUMMARY[^:]*:(.*)$/m);
+        const dtMatch = ev.match(/^DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/m);
+        if (sumMatch && dtMatch) {
+          const title = sumMatch[1].trim();
+          if (/день\s+рожд/i.test(title)) {
+            const dateMatch = title.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b/);
+            let year = null;
+            if (dateMatch) {
+              let rawYear = parseInt(dateMatch[3], 10);
+              if (rawYear < 100) {
+                const curYear = new Date().getFullYear();
+                const century = Math.floor(curYear / 100) * 100;
+                year = rawYear <= (curYear % 100) ? century + rawYear : (century - 100) + rawYear;
+              } else {
+                year = rawYear;
+              }
+            }
+            const name = title
+              .replace(/день\s+рожд(?:\.|ения)?[:\s—-]*/i, "")
+              .replace(/\b\d{1,2}\.\d{1,2}\.\d{2,4}\b/, "")
+              .replace(/[()—-]+$/, "")
+              .trim();
+            if (name) {
+              results.push({ name, month: +dtMatch[2], day: +dtMatch[3], year });
+            }
+          }
+        }
+      });
+
+      return results;
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
+
