@@ -868,8 +868,9 @@
 
       return results;
     }
+    let confirmFullExportUntil = 0;
 
-        // Экспорт в календарь (.ics) только новых записей (с возможностью полной выгрузки)
+    // Экспорт в календарь (.ics) только новых записей (с возможностью полной выгрузки)
     document.getElementById("btnExportIcs").addEventListener("click", async () => {
       if (records.length === 0) {
         setStatus("Список пуст — нечего выгружать в календарь");
@@ -880,25 +881,28 @@
       let isFullExport = false;
 
       if (toExport.length === 0) {
-        const exportAll = confirm(
-          `Новых записей нет — все контакты (${records.length} шт.) уже выгружались в календарь.\n\nВыгрузить весь список целиком заново?`
-        );
-        if (!exportAll) return;
+        if (Date.now() > confirmFullExportUntil) {
+          confirmFullExportUntil = Date.now() + 5000;
+          setStatus(`Новых записей нет. Нажмите «В календарь (.ics)» ещё раз в течение 5 сек., чтобы выгрузить весь список (${records.length} шт.)`);
+          return;
+        }
+        confirmFullExportUntil = 0;
         toExport = records;
         isFullExport = true;
       }
+
 
       const now = new Date();
       const curYear = now.getFullYear();
       const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
-      const lines = [
+            const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Birthdays Web App//RU",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH"
+        "CALSCALE:GREGORIAN"
       ];
+
 
       toExport.forEach((rec, idx) => {
         const startYear = rec.year && rec.year >= 1900 ? rec.year : curYear;
