@@ -870,26 +870,18 @@ return EASTERN_ANIMALS[idx];
     }
 
     let confirmFullExportUntil = 0;
-
-    // Экспорт в календарь (.ics) только новых записей (с прямым открытием на iOS)
+    // Экспорт в календарь (.ics) СТРОГО только новых записей
     document.getElementById("btnExportIcs").addEventListener("click", () => {
       if (records.length === 0) {
         setStatus("Список пуст — нечего выгружать в календарь");
         return;
       }
 
-      let toExport = records.filter(r => !r.exportedToCalendar);
-      let isFullExport = false;
+      const toExport = records.filter(r => !r.exportedToCalendar);
 
       if (toExport.length === 0) {
-if (Date.now() > confirmFullExportUntil) {
-          confirmFullExportUntil = Date.now() + 5000;
-          setStatus(`Новых записей нет. Нажмите «В календарь (.ics)» ещё раз в течение 5 сек., чтобы выгрузить весь список (${records.length} шт.)`);
-          return;
-        }
-        confirmFullExportUntil = 0;
-        toExport = records;
-        isFullExport = true;
+        setStatus("Новых записей нет — все контакты уже добавлены в календарь");
+        return;
       }
 
       const now = new Date();
@@ -950,11 +942,7 @@ if (Date.now() > confirmFullExportUntil) {
 
       if (isIOS) {
         markAsExported();
-        setStatus(
-          isFullExport
-            ? `Открытие всего списка в Календаре (${toExport.length} шт.)...`
-            : `Открытие новых записей в Календаре (${toExport.length} шт.)...`
-        );
+        setStatus(`Открытие новых записей в Календаре (${toExport.length} шт.)...`);
         window.location.href = url;
         return;
       }
@@ -968,11 +956,7 @@ if (Date.now() > confirmFullExportUntil) {
       URL.revokeObjectURL(url);
 
       markAsExported();
-      setStatus(
-        isFullExport
-          ? `Скачан весь список для календаря (${toExport.length} шт.)`
-          : `Скачаны новые записи для календаря (${toExport.length} шт.)`
-      );
+      setStatus(`Скачаны новые записи для календаря (${toExport.length} шт.)`);
     });
 
     renderList();
