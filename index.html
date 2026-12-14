@@ -744,7 +744,7 @@
     document.getElementById("btnAdd").addEventListener("click", () => openModal(null));
     document.getElementById("btnCancel").addEventListener("click", () => modal.classList.remove("open"));
 
-    document.getElementById("btnSave").addEventListener("click", () => {
+        document.getElementById("btnSave").addEventListener("click", () => {
       const month = parseInt(editMonth.value, 10) || 1;
       const parsedYear = parseInt(editYear.value, 10) || null;
       const maxD = daysInMonth(parsedYear || 2000, month);
@@ -753,11 +753,11 @@
 
       if (editingId) {
         records = records.map(r => r.id === editingId
-          ? { ...r, name: cleanName, day: parsedDay, month, year: parsedYear }
+          ? { ...r, name: cleanName, day: parsedDay, month, year: parsedYear, exportedToCalendar: false }
           : r
         );
       } else {
-        records.push({ id: Date.now(), name: cleanName, day: parsedDay, month, year: parsedYear });
+        records.push({ id: Date.now(), name: cleanName, day: parsedDay, month, year: parsedYear, exportedToCalendar: false });
       }
       modal.classList.remove("open");
       saveRecords();
@@ -869,11 +869,23 @@
       return results;
     }
 
-    // Экспорт в календарь (.ics) с напоминаниями за 1 день и в день события
+        // Экспорт в календарь (.ics) только новых записей (с возможностью полной выгрузки)
     document.getElementById("btnExportIcs").addEventListener("click", async () => {
       if (records.length === 0) {
         setStatus("Список пуст — нечего выгружать в календарь");
         return;
+      }
+
+      let toExport = records.filter(r => !r.exportedToCalendar);
+      let isFullExport = false;
+
+      if (toExport.length === 0) {
+        const exportAll = confirm(
+          `Новых записей нет — все контакты (${records.length} шт.) уже выгружались в календарь.\n\nВыгрузить весь список целиком заново?`
+        );
+        if (!exportAll) return;
+        toExport = records;
+        isFullExport = true;
       }
 
       const now = new Date();
@@ -882,13 +894,13 @@
 
       const lines = [
         "BEGIN:VCALENDAR",
-                "VERSION:2.0",
+        "VERSION:2.0",
         "PRODID:-//Birthdays Web App//RU",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH"
       ];
 
-      records.forEach((rec, idx) => {
+      toExport.forEach((rec, idx) => {
         const startYear = rec.year && rec.year >= 1900 ? rec.year : curYear;
         const mm = String(rec.month).padStart(2, "0");
         const dd = String(rec.day).padStart(2, "0");
@@ -923,13 +935,24 @@
       const icsContent = lines.join("\r\n");
       const file = new File([icsContent], "birthdays.ics", { type: "text/calendar;charset=utf-8" });
 
+      const markAsExported = () => {
+        const exportedIds = new Set(toExport.map(r => r.id));
+        records = records.map(r => exportedIds.has(r.id) ? { ...r, exportedToCalendar: true } : r);
+        saveRecords();
+      };
+
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({
             files: [file],
             title: "Дни рождения"
           });
-          setStatus(`Сформирован файл для календаря (событий: ${records.length})`);
+          markAsExported();
+          setStatus(
+            isFullExport
+              ? `Выгружен весь список в календарь (${toExport.length} шт.)`
+              : `Выгружены новые записи в календарь (${toExport.length} шт.)`
+          );
           return;
         } catch (err) {
           if (err.name === "AbortError") return;
@@ -945,7 +968,12 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      setStatus(`Скачан файл birthdays.ics (событий: ${records.length})`);
+      markAsExported();
+      setStatus(
+        isFullExport
+          ? `Скачан весь список для календаря (${toExport.length} шт.)`
+          : `Скачаны новые записи для календаря (${toExport.length} шт.)`
+      );
     });
 
     renderList();
