@@ -357,7 +357,7 @@
       const idx = (((year - 1900) % 12) + 12) % 12;
       return EASTERN_ANIMALS[idx];
     }
-function zodiacSign(day, month) {
+    function zodiacSign(day, month) {
       switch (month) {
         case 1: return day < 20 ? "Козерог" : "Водолей";
         case 2: return day < 19 ? "Водолей" : "Рыбы";
@@ -491,14 +491,13 @@ function zodiacSign(day, month) {
     (function initFireworks() {
       const canvas = document.getElementById("fireworksCanvas");
       const ctx = canvas.getContext("2d");
-                  const palette = [
+      const palette = [
         new Array(229, 57, 53),
         new Array(251, 140, 0),
         new Array(46, 125, 50),
         new Array(21, 101, 192)
+        
       ];
-
-
 
       function lerpColor(colors, progress) {
         if (colors.length === 1) return colors[0];
@@ -618,7 +617,7 @@ function zodiacSign(day, month) {
       const d = parseInt(calcDay.value, 10) || null;
       const summary = calculateAgeSummary(y, m, d);
       if (!summary) {
-        ageResult.textContent = "Проверьте год и число выбранного месяца";
+ ageResult.textContent = "Проверьте год и число выбранного месяца";
         return;
       }
       let html = `<div>Возраст: ${summary.years} ${yearsWord(summary.years)}`;
@@ -774,7 +773,7 @@ function zodiacSign(day, month) {
     const fileInput = document.getElementById("fileInput");
     document.getElementById("btnImportFile").addEventListener("click", () => fileInput.click());
 
-    fileInput.addEventListener("change", async (e) => {
+        fileInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const text = await file.text();
@@ -782,21 +781,32 @@ function zodiacSign(day, month) {
       if (imported.length === 0) {
         setStatus("В файле ничего не найдено — добавьте запись вручную");
       } else {
-        const existingKeys = new Set(records.map(r => `${r.name.toLowerCase()}_${r.month}_${r.day}`));
+        const recordMap = new Map(
+          records.map(r => [`${r.name.toLowerCase()}_${r.month}_${r.day}`, r])
+        );
         let addedCount = 0;
+        let updatedCount = 0;
+
         imported.forEach((item, i) => {
           const key = `${item.name.toLowerCase()}_${item.month}_${item.day}`;
-          if (!existingKeys.has(key)) {
-            records.push({ id: Date.now() + i, ...item });
-            existingKeys.add(key);
+          const existing = recordMap.get(key);
+          if (!existing) {
+            const newRec = { id: Date.now() + i, ...item };
+            records.push(newRec);
+            recordMap.set(key, newRec);
             addedCount++;
+          } else if (existing.year === 1604 && item.year === null) {
+            existing.year = null;
+            updatedCount++;
           }
         });
+
         saveRecords();
-        setStatus(`Найдено записей: ${imported.length} (добавлено новых: ${addedCount})`);
+        setStatus(`Найдено записей: ${imported.length} (добавлено: ${addedCount}, обновлено: ${updatedCount})`);
       }
       fileInput.value = "";
     });
+
 
     function parseImportedFile(text) {
       const results = [];
@@ -810,9 +820,14 @@ function zodiacSign(day, month) {
           const name = fnMatch[1].trim();
           const raw = bdayMatch[1].trim();
           const m1 = raw.match(/^--(\d{2})-?(\d{2})/);
-          const m2 = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-          if (m1) results.push({ name, month: +m1[1], day: +m1[2], year: null });
-          else if (m2) results.push({ name, year: +m2[1], month: +m2[2], day: +m2[3] });
+          const m2 = raw.match(/^(\d{4})-?(\d{2})-?(\d{2})/);
+          if (m1) {
+            results.push({ name, month: +m1[1], day: +m1[2], year: null });
+          } else if (m2) {
+            const parsedYear = +m2[1];
+            const year = parsedYear === 1604 ? null : parsedYear;
+            results.push({ name, year, month: +m2[2], day: +m2[3] });
+          }
         }
       });
 
@@ -834,6 +849,9 @@ function zodiacSign(day, month) {
               } else {
                 year = rawYear;
               }
+            }
+            if (year === 1604) {
+              year = null;
             }
             const name = title
               .replace(/день\s+рожд(?:\.|ения)?[:\s—-]*/i, "")
