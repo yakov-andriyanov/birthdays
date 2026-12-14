@@ -248,6 +248,18 @@
     .spacer {
       flex: 1;
     }
+    .cal-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #2e7d32;
+      background: #e8f5e9;
+      border-radius: 8px;
+      vertical-align: middle;
+    }
+
   </style>
 </head>
 <body>
@@ -680,10 +692,10 @@ return EASTERN_ANIMALS[idx];
         card.innerHTML = `
           <div class="card-index">${idx + 1}.</div>
           <div class="card-body">
-            <div class="line-0">${escapeHtml(lines[0])}</div>
-            <div class="line-1">${escapeHtml(lines[1])}</div>
-            <div class="line-2">${escapeHtml(lines[2])}</div>
-            <div class="line-3">${escapeHtml(lines[3])}</div>
+          <div class="line-0">${escapeHtml(lines[0])}${rec.exportedToCalendar ? '<span class="cal-badge">📅 в календаре</span>' : ''}</div>
+          <div class="line-1">${escapeHtml(lines[1])}</div>
+          <div class="line-2">${escapeHtml(lines[2])}</div>
+          <div class="line-3">${escapeHtml(lines[3])}</div>
           </div>
           ${!sortedByUpcoming ? `
           <div class="move-controls">
