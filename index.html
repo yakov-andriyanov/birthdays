@@ -356,7 +356,7 @@
 
     function easternAnimal(year) {
       const idx = (((year - 1900) % 12) + 12) % 12;
-      return EASTERN_ANIMALS[idx];
+return EASTERN_ANIMALS[idx];
     }
 
     function zodiacSign(day, month) {
@@ -744,7 +744,7 @@
     document.getElementById("btnAdd").addEventListener("click", () => openModal(null));
     document.getElementById("btnCancel").addEventListener("click", () => modal.classList.remove("open"));
 
-        document.getElementById("btnSave").addEventListener("click", () => {
+    document.getElementById("btnSave").addEventListener("click", () => {
       const month = parseInt(editMonth.value, 10) || 1;
       const parsedYear = parseInt(editYear.value, 10) || null;
       const maxD = daysInMonth(parsedYear || 2000, month);
@@ -868,10 +868,11 @@
 
       return results;
     }
+
     let confirmFullExportUntil = 0;
 
-    // Экспорт в календарь (.ics) только новых записей (с возможностью полной выгрузки)
-    document.getElementById("btnExportIcs").addEventListener("click", async () => {
+    // Экспорт в календарь (.ics) только новых записей (с прямым открытием на iOS)
+    document.getElementById("btnExportIcs").addEventListener("click", () => {
       if (records.length === 0) {
         setStatus("Список пуст — нечего выгружать в календарь");
         return;
@@ -881,7 +882,7 @@
       let isFullExport = false;
 
       if (toExport.length === 0) {
-        if (Date.now() > confirmFullExportUntil) {
+if (Date.now() > confirmFullExportUntil) {
           confirmFullExportUntil = Date.now() + 5000;
           setStatus(`Новых записей нет. Нажмите «В календарь (.ics)» ещё раз в течение 5 сек., чтобы выгрузить весь список (${records.length} шт.)`);
           return;
@@ -891,18 +892,16 @@
         isFullExport = true;
       }
 
-
       const now = new Date();
       const curYear = now.getFullYear();
       const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
-            const lines = [
+      const lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Birthdays Web App//RU",
         "CALSCALE:GREGORIAN"
       ];
-
 
       toExport.forEach((rec, idx) => {
         const startYear = rec.year && rec.year >= 1900 ? rec.year : curYear;
@@ -915,7 +914,7 @@
 
         lines.push(
           "BEGIN:VEVENT",
-          `UID:bday-${rec.id}-${idx}@birthdays-app`,
+          `UID:bday-${rec.id}-${Date.now()}-${idx}@birthdays-app`,
           `DTSTAMP:${stamp}`,
           `DTSTART;VALUE=DATE:${dateStr}`,
           "RRULE:FREQ=YEARLY",
@@ -937,7 +936,8 @@
       lines.push("END:VCALENDAR");
 
       const icsContent = lines.join("\r\n");
-      const file = new File([icsContent], "birthdays.ics", { type: "text/calendar;charset=utf-8" });
+      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
 
       const markAsExported = () => {
         const exportedIds = new Set(toExport.map(r => r.id));
@@ -945,25 +945,20 @@
         saveRecords();
       };
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "Дни рождения"
-          });
-          markAsExported();
-          setStatus(
-            isFullExport
-              ? `Выгружен весь список в календарь (${toExport.length} шт.)`
-              : `Выгружены новые записи в календарь (${toExport.length} шт.)`
-          );
-          return;
-        } catch (err) {
-          if (err.name === "AbortError") return;
-        }
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+      if (isIOS) {
+        markAsExported();
+        setStatus(
+          isFullExport
+            ? `Открытие всего списка в Календаре (${toExport.length} шт.)...`
+            : `Открытие новых записей в Календаре (${toExport.length} шт.)...`
+        );
+        window.location.href = url;
+        return;
       }
 
-      const url = URL.createObjectURL(file);
       const a = document.createElement("a");
       a.href = url;
       a.download = "birthdays.ics";
