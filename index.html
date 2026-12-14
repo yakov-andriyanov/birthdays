@@ -297,6 +297,7 @@
   <div id="screen-birthdays" class="screen">
     <div class="actions-row">
       <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
+      <button id="btnExportIcs" class="btn">В календарь (.ics)</button>
       <button id="btnAdd" class="btn">Добавить</button>
       <button id="btnSort" class="btn">Сортировка</button>
       <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
@@ -357,6 +358,7 @@
       const idx = (((year - 1900) % 12) + 12) % 12;
       return EASTERN_ANIMALS[idx];
     }
+
     function zodiacSign(day, month) {
       switch (month) {
         case 1: return day < 20 ? "Козерог" : "Водолей";
@@ -496,8 +498,8 @@
         new Array(251, 140, 0),
         new Array(46, 125, 50),
         new Array(21, 101, 192)
-        
       ];
+      const whiteBurst = [new Array(255, 255, 255)];
 
       function lerpColor(colors, progress) {
         if (colors.length === 1) return colors[0];
@@ -565,7 +567,7 @@
         ctx.clearRect(0, 0, rect.width, rect.height);
         const cycle = (now % 2800) / 2800;
         drawBurst(cycle, rect.width * 0.12, rect.height * 0.36, 20, 10, palette, 0.00);
-        drawBurst(cycle, rect.width * 0.25, rect.height * 0.68, 13, 8, [[255, 255, 255]], 0.32);
+        drawBurst(cycle, rect.width * 0.25, rect.height * 0.68, 13, 8, whiteBurst, 0.32);
         drawBurst(cycle, rect.width * 0.86, rect.height * 0.34, 19, 10, palette, 0.55);
         drawBurst(cycle, rect.width * 0.74, rect.height * 0.60, 12, 8, palette, 0.80);
         ctx.restore();
@@ -617,7 +619,7 @@
       const d = parseInt(calcDay.value, 10) || null;
       const summary = calculateAgeSummary(y, m, d);
       if (!summary) {
- ageResult.textContent = "Проверьте год и число выбранного месяца";
+        ageResult.textContent = "Проверьте год и число выбранного месяца";
         return;
       }
       let html = `<div>Возраст: ${summary.years} ${yearsWord(summary.years)}`;
@@ -773,7 +775,7 @@
     const fileInput = document.getElementById("fileInput");
     document.getElementById("btnImportFile").addEventListener("click", () => fileInput.click());
 
-        fileInput.addEventListener("change", async (e) => {
+    fileInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const text = await file.text();
@@ -806,7 +808,6 @@
       }
       fileInput.value = "";
     });
-
 
     function parseImportedFile(text) {
       const results = [];
@@ -868,8 +869,86 @@
       return results;
     }
 
+    // Экспорт в календарь (.ics) с напоминаниями за 1 день и в день события
+    document.getElementById("btnExportIcs").addEventListener("click", async () => {
+      if (records.length === 0) {
+        setStatus("Список пуст — нечего выгружать в календарь");
+        return;
+      }
+
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      const lines = [
+        "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+        "PRODID:-//Birthdays Web App//RU",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH"
+      ];
+
+      records.forEach((rec, idx) => {
+        const startYear = rec.year && rec.year >= 1900 ? rec.year : curYear;
+        const mm = String(rec.month).padStart(2, "0");
+        const dd = String(rec.day).padStart(2, "0");
+        const dateStr = `${startYear}${mm}${dd}`;
+        const summary = rec.year
+          ? `День рождения: ${rec.name} (${rec.year})`
+          : `День рождения: ${rec.name}`;
+
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:bday-${rec.id}-${idx}@birthdays-app`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${dateStr}`,
+          "RRULE:FREQ=YEARLY",
+          `SUMMARY:${summary}`,
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:Завтра ${summary}`,
+          "TRIGGER:-PT15H",
+          "END:VALARM",
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:Сегодня ${summary}`,
+          "TRIGGER:PT9H",
+          "END:VALARM",
+          "END:VEVENT"
+        );
+      });
+
+      lines.push("END:VCALENDAR");
+
+      const icsContent = lines.join("\r\n");
+      const file = new File([icsContent], "birthdays.ics", { type: "text/calendar;charset=utf-8" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Дни рождения"
+          });
+          setStatus(`Сформирован файл для календаря (событий: ${records.length})`);
+          return;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+        }
+      }
+
+      const url = URL.createObjectURL(file);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "birthdays.ics";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      setStatus(`Скачан файл birthdays.ics (событий: ${records.length})`);
+    });
+
     renderList();
   </script>
 </body>
 </html>
-
