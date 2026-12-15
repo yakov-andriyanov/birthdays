@@ -268,7 +268,6 @@
       border-radius: 8px;
       vertical-align: middle;
     }
-
   </style>
 </head>
 <body>
@@ -282,6 +281,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="age">Возраст</button>
       <button class="tab-btn" data-tab="birthdays">Дни рождения</button>
+      <button class="tab-btn" data-tab="holidays">Праздники</button>
     </div>
   </div>
 
@@ -319,18 +319,27 @@
     <div class="sticky-controls">
       <div class="actions-row" style="margin-bottom: 16px;">
         <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
+        <button id="btnSort" class="btn">Сортировка</button>
         <button id="btnExportIcs" class="btn" style="margin-left: auto;">В календарь</button>
       </div>
       <div class="actions-row" style="margin-bottom: 0;">
         <button id="btnAdd" class="btn">Добавить</button>
-        <button id="btnSort" class="btn">Сортировка</button>
         <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
       </div>
       <div id="statusText" class="status-text" style="display:none; margin-top: 8px; margin-bottom: 0;"></div>
     </div>
     <div id="cardsList" class="cards-list"></div>
   </div>
-  
+
+  <div id="screen-holidays" class="screen">
+    <div class="sticky-controls">
+      <div class="actions-row" style="margin-bottom: 0;">
+        <button id="btnAddHoliday" class="btn">Добавить</button>
+      </div>
+    </div>
+    <div id="holidaysList" class="cards-list"></div>
+  </div>
+
   <div id="editModal" class="modal-backdrop">
     <div class="modal">
       <h3 id="modalTitle">Редактировать запись</h3>
@@ -371,6 +380,41 @@
       </div>
     </div>
   </div>
+  <div id="holidayModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Новый праздник</h3>
+      <div class="field">
+        <label for="holName">Название</label>
+        <input id="holName" type="text" autocapitalize="sentences" />
+      </div>
+      <div class="field">
+        <label for="holDay">Дата (день)</label>
+        <input id="holDay" type="tel" inputmode="numeric" maxlength="2" />
+      </div>
+      <div class="field">
+        <label for="holMonth">Месяц</label>
+        <select id="holMonth">
+          <option value="1">Январь</option>
+          <option value="2">Февраль</option>
+          <option value="3">Март</option>
+          <option value="4">Апрель</option>
+          <option value="5">Май</option>
+          <option value="6">Июнь</option>
+          <option value="7">Июль</option>
+          <option value="8">Август</option>
+          <option value="9">Сентябрь</option>
+          <option value="10">Октябрь</option>
+          <option value="11">Ноябрь</option>
+          <option value="12">Декабрь</option>
+        </select>
+      </div>
+      <div class="modal-footer">
+        <div class="spacer"></div>
+        <button id="btnCancelHol" class="text-btn">Отмена</button>
+        <button id="btnSaveHol" class="text-btn">Сохранить</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const STORAGE_KEY = "birthdays_records_v1";
@@ -381,7 +425,7 @@
 
     function easternAnimal(year) {
       const idx = (((year - 1900) % 12) + 12) % 12;
-return EASTERN_ANIMALS[idx];
+      return EASTERN_ANIMALS[idx];
     }
 
     function zodiacSign(day, month) {
@@ -513,7 +557,6 @@ return EASTERN_ANIMALS[idx];
         `${zodiac} \\ ${animal}`
       ];
     }
-
     // Салют в шапке
     (function initFireworks() {
       const canvas = document.getElementById("fireworksCanvas");
@@ -608,9 +651,11 @@ return EASTERN_ANIMALS[idx];
         document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById("screen-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "holidays") {
+          renderHolidays();
+        }
       });
     });
-
     // Калькулятор возраста
     const calcYear = document.getElementById("calcYear");
     const calcMonth = document.getElementById("calcMonth");
@@ -739,7 +784,6 @@ return EASTERN_ANIMALS[idx];
         listEl.appendChild(card);
       });
     }
-
     const btnSort = document.getElementById("btnSort");
     btnSort.addEventListener("click", () => {
       sortedByUpcoming = !sortedByUpcoming;
@@ -893,8 +937,6 @@ return EASTERN_ANIMALS[idx];
 
       return results;
     }
-
-    let confirmFullExportUntil = 0;
     // Экспорт в календарь (.ics) СТРОГО только новых записей
     document.getElementById("btnExportIcs").addEventListener("click", () => {
       if (records.length === 0) {
@@ -984,7 +1026,164 @@ return EASTERN_ANIMALS[idx];
       setStatus(`Скачаны новые записи для календаря (${toExport.length} шт.)`);
     });
 
+    // Праздники России + пользовательские праздники
+    const CUSTOM_HOLIDAYS_KEY = "custom_holidays_v1";
+    let customHolidays = JSON.parse(localStorage.getItem(CUSTOM_HOLIDAYS_KEY) || "[]");
+
+    function getOrthodoxEaster(year) {
+      const a = year % 4;
+      const b = year % 7;
+      const c = year % 19;
+      const d = (19 * c + 15) % 30;
+      const e = (2 * a + 4 * b - d + 34) % 7;
+      const month = Math.floor((d + e + 114) / 31);
+      const day = ((d + e + 114) % 31) + 1;
+      const julian = new Date(year, month - 1, day);
+      julian.setDate(julian.getDate() + 13);
+      return julian;
+    }
+
+    function getBuiltInHolidays(year) {
+      const easter = getOrthodoxEaster(year);
+      const maslenitsa = new Date(easter);
+      maslenitsa.setDate(easter.getDate() - 49);
+      const progDay = new Date(year, 0, 256);
+
+      return [
+        { name: "Новый год", day: 1, month: 1 },
+        { name: "Рождество Христово", day: 7, month: 1 },
+        { name: "Старый Новый год", day: 14, month: 1 },
+        { name: "Татьянин день (День студента)", day: 25, month: 1 },
+        { name: "День защитника Отечества", day: 23, month: 2 },
+        { name: "Масленица (Прощёное воскресенье)", day: maslenitsa.getDate(), month: maslenitsa.getMonth() + 1 },
+        { name: "Международный женский день", day: 8, month: 3 },
+        { name: "День космонавтики", day: 12, month: 4 },
+        { name: "Пасха (Светлое Христово Воскресение)", day: easter.getDate(), month: easter.getMonth() + 1 },
+        { name: "Праздник Весны и Труда", day: 1, month: 5 },
+        { name: "День Победы", day: 9, month: 5 },
+        { name: "День защиты детей", day: 1, month: 6 },
+        { name: "День России", day: 12, month: 6 },
+        { name: "День семьи, любви и верности", day: 8, month: 7 },
+        { name: "День Военно-Морского Флота", day: new Date(year, 6, 31 - new Date(year, 6, 31).getDay()).getDate(), month: 7 },
+        { name: "День Государственного флага РФ", day: 22, month: 8 },
+        { name: "День знаний", day: 1, month: 9 },
+        { name: "День программиста", day: progDay.getDate(), month: progDay.getMonth() + 1 },
+        { name: "День учителя", day: 5, month: 10 },
+        { name: "День народного единства", day: 4, month: 11 },
+        { name: "День матери", day: new Date(year, 10, 30 - new Date(year, 10, 30).getDay()).getDate(), month: 11 },
+        { name: "День Конституции РФ", day: 12, month: 12 }
+      ];
+    }
+
+    function renderHolidays() {
+      const listEl = document.getElementById("holidaysList");
+      if (!listEl) return;
+      const today = new Date();
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const builtIn = getBuiltInHolidays(today.getFullYear()).map(h => ({ ...h, isCustom: false }));
+      const allHolidays = [...builtIn, ...customHolidays.map(h => ({ ...h, isCustom: true }))];
+
+      const items = allHolidays.map(h => {
+        let targetYear = today.getFullYear();
+        let maxD = daysInMonth(targetYear, h.month);
+        let targetDate = new Date(targetYear, h.month - 1, Math.min(h.day, maxD));
+
+        if (targetDate < todayStart) {
+          targetYear += 1;
+          if (!h.isCustom) {
+            const nextYearList = getBuiltInHolidays(targetYear);
+            const updated = nextYearList.find(nh => nh.name === h.name) || h;
+            targetDate = new Date(targetYear, updated.month - 1, updated.day);
+          } else {
+            maxD = daysInMonth(targetYear, h.month);
+            targetDate = new Date(targetYear, h.month - 1, Math.min(h.day, maxD));
+          }
+        }
+
+        const daysLeft = Math.round((targetDate - todayStart) / 86400000);
+        return {
+          id: h.id,
+          name: h.name,
+          day: targetDate.getDate(),
+          month: targetDate.getMonth() + 1,
+          year: targetYear,
+          daysLeft,
+          isCustom: h.isCustom
+        };
+      });
+
+      items.sort((a, b) => a.daysLeft - b.daysLeft);
+
+      listEl.innerHTML = "";
+      items.forEach((item, idx) => {
+        const dd = String(item.day).padStart(2, "0");
+        const mm = String(item.month).padStart(2, "0");
+        const leftText = item.daysLeft === 0
+          ? "Праздник сегодня!"
+          : `Через ${item.daysLeft} ${daysWord(item.daysLeft)}`;
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.style.cursor = "default";
+        card.innerHTML = `
+          <div class="card-index">${idx + 1}.</div>
+          <div class="card-body">
+            <div class="line-0">${escapeHtml(item.name)}</div>
+            <div class="line-1">${dd}.${mm}.${item.year}</div>
+            <div class="line-2">${leftText}</div>
+          </div>
+          ${item.isCustom ? `<button class="text-btn danger" data-del-hol="${item.id}" style="padding: 6px 10px;">✕</button>` : ""}
+        `;
+
+        if (item.isCustom) {
+          card.querySelector("[data-del-hol]").addEventListener("click", () => {
+            customHolidays = customHolidays.filter(ch => ch.id !== item.id);
+            localStorage.setItem(CUSTOM_HOLIDAYS_KEY, JSON.stringify(customHolidays));
+            renderHolidays();
+          });
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    const holidayModal = document.getElementById("holidayModal");
+    const holName = document.getElementById("holName");
+    const holDay = document.getElementById("holDay");
+    const holMonth = document.getElementById("holMonth");
+
+    document.getElementById("btnAddHoliday").addEventListener("click", () => {
+      const today = new Date();
+      holName.value = "";
+      holDay.value = today.getDate();
+      holMonth.value = today.getMonth() + 1;
+      holidayModal.classList.add("open");
+    });
+
+    document.getElementById("btnCancelHol").addEventListener("click", () => {
+      holidayModal.classList.remove("open");
+    });
+
+    document.getElementById("btnSaveHol").addEventListener("click", () => {
+      const cleanName = holName.value.trim() || "Праздник";
+      const month = parseInt(holMonth.value, 10) || 1;
+      const maxD = daysInMonth(2000, month);
+      const day = Math.max(1, Math.min(maxD, parseInt(holDay.value, 10) || 1));
+
+      customHolidays.push({
+        id: Date.now(),
+        name: cleanName,
+        day,
+        month
+      });
+      localStorage.setItem(CUSTOM_HOLIDAYS_KEY, JSON.stringify(customHolidays));
+      holidayModal.classList.remove("open");
+      renderHolidays();
+    });
+
     renderList();
+    renderHolidays();
   </script>
 </body>
 </html>
