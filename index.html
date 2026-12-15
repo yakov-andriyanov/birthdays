@@ -1043,7 +1043,7 @@
       return julian;
     }
 
-        function getBuiltInHolidays(year) {
+            function getBuiltInHolidays(year) {
       const easter = getOrthodoxEaster(year);
       const shiftDays = (baseDate, days) => {
         const d = new Date(baseDate);
@@ -1076,6 +1076,8 @@
         { name: "Троица (Пятидесятница)", day: trinity.getDate(), month: trinity.getMonth() + 1 },
         { name: "День защиты детей", day: 1, month: 6 },
         { name: "День России", day: 12, month: 6 },
+        { name: "День памяти и скорби", day: 22, month: 6 },
+        { name: "Ивана Купалы", day: 7, month: 7 },
         { name: "День семьи, любви и верности", day: 8, month: 7 },
         { name: "День Военно-Морского Флота", day: new Date(year, 6, 31 - new Date(year, 6, 31).getDay()).getDate(), month: 7 },
         { name: "День Государственного флага РФ", day: 22, month: 8 },
