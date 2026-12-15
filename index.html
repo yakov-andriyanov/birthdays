@@ -1043,10 +1043,19 @@
       return julian;
     }
 
-    function getBuiltInHolidays(year) {
+        function getBuiltInHolidays(year) {
       const easter = getOrthodoxEaster(year);
-      const maslenitsa = new Date(easter);
-      maslenitsa.setDate(easter.getDate() - 49);
+      const shiftDays = (baseDate, days) => {
+        const d = new Date(baseDate);
+        d.setDate(d.getDate() + days);
+        return d;
+      };
+
+      const maslenitsa = shiftDays(easter, -49);
+      const palmSunday = shiftDays(easter, -7);
+      const krasnayaGorka = shiftDays(easter, 7);
+      const radonitsa = shiftDays(easter, 9);
+      const trinity = shiftDays(easter, 49);
       const progDay = new Date(year, 0, 256);
 
       return [
@@ -1057,10 +1066,14 @@
         { name: "День защитника Отечества", day: 23, month: 2 },
         { name: "Масленица (Прощёное воскресенье)", day: maslenitsa.getDate(), month: maslenitsa.getMonth() + 1 },
         { name: "Международный женский день", day: 8, month: 3 },
+        { name: "Вербное воскресенье", day: palmSunday.getDate(), month: palmSunday.getMonth() + 1 },
         { name: "День космонавтики", day: 12, month: 4 },
         { name: "Пасха (Светлое Христово Воскресение)", day: easter.getDate(), month: easter.getMonth() + 1 },
+        { name: "Красная горка", day: krasnayaGorka.getDate(), month: krasnayaGorka.getMonth() + 1 },
+        { name: "Радоница", day: radonitsa.getDate(), month: radonitsa.getMonth() + 1 },
         { name: "Праздник Весны и Труда", day: 1, month: 5 },
         { name: "День Победы", day: 9, month: 5 },
+        { name: "Троица (Пятидесятница)", day: trinity.getDate(), month: trinity.getMonth() + 1 },
         { name: "День защиты детей", day: 1, month: 6 },
         { name: "День России", day: 12, month: 6 },
         { name: "День семьи, любви и верности", day: 8, month: 7 },
