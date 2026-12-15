@@ -140,6 +140,15 @@
       margin-bottom: 10px;
       flex-wrap: wrap;
     }
+    .sticky-controls {
+      position: sticky;
+      top: calc(100px + env(safe-area-inset-top));
+      z-index: 9;
+      background: var(--bg);
+      margin: -16px -16px 12px -16px;
+      padding: 12px 16px 8px 16px;
+      border-bottom: 1px solid #e7e0ec;
+    }
     .btn {
       background: var(--primary);
       color: var(--primary-text);
@@ -307,19 +316,21 @@
   </div>
 
   <div id="screen-birthdays" class="screen">
+    <div class="sticky-controls">
       <div class="actions-row" style="margin-bottom: 16px;">
-      <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
-      <button id="btnExportIcs" class="btn" style="margin-left: auto;">В календарь</button>
+        <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
+        <button id="btnSort" class="btn">Сортировка</button>
+        <button id="btnExportIcs" class="btn" style="margin-left: auto;">В календарь</button>
       </div>
-      <div class="actions-row">
-      <button id="btnAdd" class="btn">Добавить</button>
-      <button id="btnSort" class="btn">Сортировка</button>
-      <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
+      <div class="actions-row" style="margin-bottom: 0;">
+        <button id="btnAdd" class="btn">Добавить</button>
+        <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
+      </div>
+      <div id="statusText" class="status-text" style="display:none; margin-top: 8px; margin-bottom: 0;"></div>
     </div>
-    <div id="statusText" class="status-text" style="display:none"></div>
     <div id="cardsList" class="cards-list"></div>
   </div>
-
+  
   <div id="editModal" class="modal-backdrop">
     <div class="modal">
       <h3 id="modalTitle">Редактировать запись</h3>
