@@ -175,13 +175,84 @@
     }
     .card {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
       background: var(--surface);
       border-radius: 12px;
       padding: 10px 6px 10px 14px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.08);
       cursor: pointer;
       user-select: none;
+    }
+    .card-main {
+      display: flex;
+      align-items: center;
+    }
+    .card-footer-actions {
+      display: flex;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 6px;
+      padding-left: 28px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+    }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 8px 4px 0;
+      cursor: pointer;
+    }
+    .share-btn:active {
+      opacity: 0.7;
+    }
+    .style-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .style-chip {
+      background: var(--surface);
+      border: 1px solid var(--outline);
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .style-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .greeting-textarea {
+      width: 100%;
+      min-height: 135px;
+      padding: 12px;
+      font-size: 15px;
+      line-height: 1.45;
+      border: 1px solid #79747e;
+      border-radius: 12px;
+      resize: vertical;
+      color: var(--text);
+      font-family: inherit;
+    }
+    .greeting-textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: transparent;
+    }
+    .ai-badge {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
     }
     .card-index {
       min-width: 28px;
@@ -330,7 +401,6 @@
     </div>
     <div id="cardsList" class="cards-list"></div>
   </div>
-
   <div id="screen-holidays" class="screen">
     <div class="sticky-controls">
       <div class="actions-row" style="margin-bottom: 0;">
@@ -380,6 +450,7 @@
       </div>
     </div>
   </div>
+
   <div id="holidayModal" class="modal-backdrop">
     <div class="modal">
       <h3>Новый праздник</h3>
@@ -416,6 +487,26 @@
     </div>
   </div>
 
+  <div id="shareModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="shareModalTitle">Поздравление</h3>
+      <div id="aiStatusLabel" class="ai-badge">Выберите стиль или отредактируйте текст:</div>
+      <div class="style-chips" id="styleChips">
+        <button type="button" class="style-chip active" data-style="friendly">Дружеский</button>
+        <button type="button" class="style-chip" data-style="official">Официальный</button>
+        <button type="button" class="style-chip" data-style="warm">Душевный</button>
+        <button type="button" class="style-chip" data-style="funny">С юмором</button>
+      </div>
+      <textarea id="greetingText" class="greeting-textarea"></textarea>
+      <div class="modal-footer">
+        <button id="btnAnotherVariant" class="text-btn">Другой вариант</button>
+        <div class="spacer"></div>
+        <button id="btnCloseShare" class="text-btn">Отмена</button>
+        <button id="btnSendShare" class="btn">Отправить</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = "birthdays_records_v1";
     const EASTERN_ANIMALS = [
@@ -446,20 +537,20 @@
     }
 
     function yearsWord(age) {
-  const n = Math.abs(Math.floor(age));
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 14) return "лет";
-  const mod10 = n % 10;
-  if (mod10 === 1) return "год";
-  if (mod10 >= 2 && mod10 <= 4) return "года";
-  return "лет";
-}
-
+      const n = Math.abs(Math.floor(age));
+      const mod100 = n % 100;
+      if (mod100 >= 11 && mod100 <= 14) return "лет";
+      const mod10 = n % 10;
+      if (mod10 === 1) return "год";
+      if (mod10 >= 2 && mod10 <= 4) return "года";
+      return "лет";
+    }
 
     function daysWord(days) {
-      const mod100 = days % 100;
+      const n = Math.abs(Math.floor(days));
+      const mod100 = n % 100;
       if (mod100 >= 11 && mod100 <= 14) return "дней";
-      const mod10 = days % 10;
+      const mod10 = n % 10;
       if (mod10 === 1) return "день";
       if (mod10 >= 2 && mod10 <= 4) return "дня";
       return "дней";
@@ -468,7 +559,6 @@
     function daysInMonth(year, month) {
       return new Date(year, month, 0).getDate();
     }
-
     function diffCalendarPeriod(start, end) {
       let years = end.getFullYear() - start.getFullYear();
       let months = end.getMonth() - start.getMonth();
@@ -558,6 +648,7 @@
         `${zodiac} \\ ${animal}`
       ];
     }
+
     // Салют в шапке
     (function initFireworks() {
       const canvas = document.getElementById("fireworksCanvas");
@@ -644,7 +735,6 @@
       }
       requestAnimationFrame(render);
     })();
-
     // Переключение вкладок
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -657,6 +747,7 @@
         }
       });
     });
+
     // Калькулятор возраста
     const calcYear = document.getElementById("calcYear");
     const calcMonth = document.getElementById("calcMonth");
@@ -698,7 +789,7 @@
         html += `, ${summary.monthsAfterYears} мес., ${summary.daysAfterMonths} дн.`;
       }
       html += `</div>`;
-      if (summary.exactDays != null) html += `<div>Всего дней: ${summary.exactDays}</div>`;
+      if (summary.exactDays != null) html += `<div>Всего дней: ${summary.exactDays} ${daysWord(summary.exactDays)}</div>`;
       if (summary.exactHours != null) html += `<div>Всего часов: ${summary.exactHours}</div>`;
       if (summary.zodiac) html += `<div>Гороскоп: ${summary.zodiac}</div>`;
       html += `<div>Символ года: ${summary.easternAnimal}</div>`;
@@ -749,23 +840,36 @@
         const card = document.createElement("div");
         card.className = "card";
         card.innerHTML = `
-          <div class="card-index">${idx + 1}.</div>
-          <div class="card-body">
-          <div class="line-0">${escapeHtml(lines[0])}${rec.exportedToCalendar ? '<span class="cal-badge">📅 в календаре</span>' : ''}</div>
-          <div class="line-1">${escapeHtml(lines[1])}</div>
-          <div class="line-2">${escapeHtml(lines[2])}</div>
-          <div class="line-3">${escapeHtml(lines[3])}</div>
+          <div class="card-main">
+            <div class="card-index">${idx + 1}.</div>
+            <div class="card-body">
+              <div class="line-0">${escapeHtml(lines[0])}${rec.exportedToCalendar ? '<span class="cal-badge">📅 в календаре</span>' : ''}</div>
+              <div class="line-1">${escapeHtml(lines[1])}</div>
+              <div class="line-2">${escapeHtml(lines[2])}</div>
+              <div class="line-3">${escapeHtml(lines[3])}</div>
+            </div>
+            ${!sortedByUpcoming ? `
+            <div class="move-controls">
+              <button class="move-btn" data-dir="-1">▲</button>
+              <button class="move-btn" data-dir="1">▼</button>
+            </div>` : ""}
           </div>
-          ${!sortedByUpcoming ? `
-          <div class="move-controls">
-            <button class="move-btn" data-dir="-1">▲</button>
-            <button class="move-btn" data-dir="1">▼</button>
-          </div>` : ""}
+          <div class="card-footer-actions">
+            <button type="button" class="share-btn" data-share-bday="1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Поделиться
+            </button>
+          </div>
         `;
 
         card.addEventListener("click", (e) => {
-          if (e.target.classList.contains("move-btn")) return;
+          if (e.target.closest(".move-btn") || e.target.closest(".share-btn")) return;
           openModal(rec);
+        });
+
+        card.querySelector("[data-share-bday]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openShareModal({ type: "birthday", name: rec.name, year: rec.year, day: rec.day, month: rec.month });
         });
 
         card.querySelectorAll(".move-btn").forEach(btn => {
@@ -785,6 +889,7 @@
         listEl.appendChild(card);
       });
     }
+
     const btnSort = document.getElementById("btnSort");
     btnSort.addEventListener("click", () => {
       sortedByUpcoming = !sortedByUpcoming;
@@ -810,7 +915,6 @@
       btnDelete.style.display = rec ? "inline-block" : "none";
       modal.classList.add("open");
     }
-
     document.getElementById("btnAdd").addEventListener("click", () => openModal(null));
     document.getElementById("btnCancel").addEventListener("click", () => modal.classList.remove("open"));
 
@@ -938,6 +1042,7 @@
 
       return results;
     }
+
     // Экспорт в календарь (.ics) СТРОГО только новых записей
     document.getElementById("btnExportIcs").addEventListener("click", () => {
       if (records.length === 0) {
@@ -992,7 +1097,6 @@
           "END:VEVENT"
         );
       });
-
       lines.push("END:VCALENDAR");
 
       const icsContent = lines.join("\r\n");
@@ -1155,14 +1259,26 @@
         card.className = "card";
         card.style.cursor = "default";
         card.innerHTML = `
-          <div class="card-index">${idx + 1}.</div>
-          <div class="card-body">
-            <div class="line-0">${escapeHtml(item.name)}</div>
-            <div class="line-1">${dd}.${mm}.${item.year}</div>
-            <div class="line-2">${leftText}</div>
+          <div class="card-main">
+            <div class="card-index">${idx + 1}.</div>
+            <div class="card-body">
+              <div class="line-0">${escapeHtml(item.name)}</div>
+              <div class="line-1">${dd}.${mm}.${item.year}</div>
+              <div class="line-2">${leftText}</div>
+            </div>
+            ${item.isCustom ? `<button class="text-btn danger" data-del-hol="${item.id}" style="padding: 6px 10px;">✕</button>` : ""}
           </div>
-          ${item.isCustom ? `<button class="text-btn danger" data-del-hol="${item.id}" style="padding: 6px 10px;">✕</button>` : ""}
+          <div class="card-footer-actions">
+            <button type="button" class="share-btn" data-share-hol="1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Поделиться
+            </button>
+          </div>
         `;
+        card.querySelector("[data-share-hol]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openShareModal({ type: "holiday", name: item.name });
+        });
 
         if (item.isCustom) {
           card.querySelector("[data-del-hol]").addEventListener("click", () => {
@@ -1208,6 +1324,169 @@
       localStorage.setItem(CUSTOM_HOLIDAYS_KEY, JSON.stringify(customHolidays));
       holidayModal.classList.remove("open");
       renderHolidays();
+    });
+
+    // Генерация поздравлений и системное меню "Поделиться"
+    // Укажите URL вашей функции в Yandex Cloud для GigaChat API (если пусто — работают встроенные шаблоны)
+    const GIGACHAT_PROXY_URL = "https://functions.yandexcloud.net/d4e3gmn7m1r6qg3ck4rh";
+
+    const shareModal = document.getElementById("shareModal");
+    const shareModalTitle = document.getElementById("shareModalTitle");
+    const greetingText = document.getElementById("greetingText");
+    const aiStatusLabel = document.getElementById("aiStatusLabel");
+    let currentShareContext = null;
+    let currentStyle = "friendly";
+    let variantIndex = 0;
+
+    function buildLocalGreeting(ctx, style, idx) {
+      if (ctx.type === "birthday") {
+        const name = ctx.name && ctx.name !== "Без имени" ? ctx.name : "дорогой именинник";
+        const today = new Date();
+        let agePart = "";
+        if (ctx.year && ctx.year >= 1900 && ctx.year <= today.getFullYear()) {
+          const turning = today.getFullYear() - ctx.year;
+          if (turning > 0) agePart = ` с ${turning}-летием`;
+        }
+
+        const templates = {
+          friendly: [
+            `С днём рождения, ${name}! 🎉 Желаю океан энергии, крутых идей, верных друзей рядом и чтобы каждый день приносил повод улыбнуться!`,
+            `${name}, поздравляю${agePart}! 🎂 Пусть в жизни всё складывается легко, мечты сбываются без препятствий, а здоровье и удача никогда не подводят!`,
+            `С днём рождения, ${name}! ✨ Желаю ярких впечатлений, финансового драйва, отличного настроения и исполнения самых смелых планов!`
+          ],
+          official: [
+            `Уважаемый(ая) ${name}! Примите искренние поздравления с днём рождения${agePart}. Желаю Вам крепкого здоровья, благополучия, неиссякаемой энергии и новых профессиональных успехов!`,
+            `От всей души поздравляю Вас с днём рождения, ${name}! Желаю стабильности, процветания, реализации намеченных проектов и гармонии в семье.`,
+            `${name}, сердечно поздравляю с днём рождения! Пусть каждый новый год приносит уверенность в завтрашнем дне, уважение коллег и личное счастье.`
+          ],
+          warm: [
+            `Дорогой(ая) ${name}, с днём рождения! ❤️ Пусть в твоём доме всегда живут тепло, уют и любовь, а близкие люди согревают заботой и поддержкой.`,
+            `С днём рождения, ${name}! 🌸 Желаю душевного спокойствия, светлых и добрых событий, крепкого здоровья и безграничного счастья каждый день.`,
+            `${name}, от всего сердца поздравляю! Пусть жизнь дарит только приятные сюрпризы, а рядом всегда будут те, кто искренне любит и ценит тебя.`
+          ],
+          funny: [
+            `С днём рождения, ${name}! 🥳 Желаю, чтобы нервные клетки не тратились, деньги в кошельке размножались сами собой, а понедельники ощущались как пятницы!`,
+            `${name}, с днём варенья! 🎈 Желаю богатырского здоровья, чемодан денег, виллу у моря и чтобы на всё это хватало времени и сил!`,
+            `Поздравляю с днём рождения, ${name}! 🚀 Пусть возраст прибавляет только мудрости и шарма, а спина не хрустит при любых приключениях!`
+          ]
+        };
+        const list = templates[style] || templates.friendly;
+        return list[idx % list.length];
+      } else {
+        const hName = ctx.name;
+        const templates = {
+          friendly: [
+            `Поздравляю с праздником — ${hName}! 🎉 Отличного настроения, вдохновения, удачи во всех делах и приятного отдыха!`,
+            `С праздником (${hName})! ✨ Пусть этот день принесёт много радости, улыбок и позитивных эмоций!`
+          ],
+          official: [
+            `Поздравляю Вас с праздником — ${hName}! Желаю крепкого здоровья, благополучия, успехов в работе и мирного неба над головой.`,
+            `Примите искренние поздравления по случаю праздника (${hName})! Пусть во всех начинаниях Вам сопутствует успех и стабильность.`
+          ],
+          warm: [
+            `От всей души поздравляю с праздником — ${hName}! ❤️ Желаю тепла, душевной гармонии, здоровья и счастья Вам и Вашим близким!`,
+            `С прекрасным праздником (${hName})! 🌸 Пусть в душе всегда царит весна, а каждый день радует добрыми вестями.`
+          ],
+          funny: [
+            `С праздником — ${hName}! 🥳 Желаю провести этот день так здорово, чтобы потом было что вспомнить и не о чем жалеть!`,
+            `Поздравляю с праздником (${hName})! 🎈 Пусть повод для радости будет не только в календаре, но и каждый день!`
+          ]
+        };
+        const list = templates[style] || templates.friendly;
+        return list[idx % list.length];
+      }
+    }
+
+    async function updateGreetingPreview() {
+      if (!currentShareContext) return;
+
+      if (GIGACHAT_PROXY_URL) {
+        aiStatusLabel.textContent = "GigaChat формирует поздравление...";
+        try {
+          const styleNames = {
+            friendly: "дружеский",
+            official: "официальный",
+            warm: "душевный и тёплый",
+            funny: "с лёгким юмором"
+          };
+          const prompt = currentShareContext.type === "birthday"
+            ? `Напиши короткое поздравление с днём рождения для человека по имени ${currentShareContext.name}. Стиль: ${styleNames[currentStyle]}. Вариант №${variantIndex + 1}. Без лишних вступлений.`
+            : `Напиши короткое поздравление с праздником "${currentShareContext.name}". Стиль: ${styleNames[currentStyle]}. Вариант №${variantIndex + 1}. Без лишних вступлений.`;
+
+          const resp = await fetch(GIGACHAT_PROXY_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.text) {
+              greetingText.value = data.text.trim();
+              aiStatusLabel.textContent = "Сформировано с помощью GigaChat:";
+              return;
+            }
+          }
+        } catch (err) {
+          // Если прокси недоступен, плавно переключаемся на встроенные шаблоны
+        }
+      }
+
+      aiStatusLabel.textContent = "Выберите стиль или отредактируйте текст:";
+      greetingText.value = buildLocalGreeting(currentShareContext, currentStyle, variantIndex);
+    }
+
+    function openShareModal(ctx) {
+      currentShareContext = ctx;
+      currentStyle = "friendly";
+      variantIndex = 0;
+      shareModalTitle.textContent = `Поздравить: ${ctx.name}`;
+
+      document.querySelectorAll(".style-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.style === currentStyle);
+      });
+
+      shareModal.classList.add("open");
+      updateGreetingPreview();
+    }
+
+    document.querySelectorAll(".style-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".style-chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentStyle = chip.dataset.style;
+        variantIndex = 0;
+        updateGreetingPreview();
+      });
+    });
+
+    document.getElementById("btnAnotherVariant").addEventListener("click", () => {
+      variantIndex += 1;
+      updateGreetingPreview();
+    });
+
+    document.getElementById("btnCloseShare").addEventListener("click", () => {
+      shareModal.classList.remove("open");
+    });
+
+    document.getElementById("btnSendShare").addEventListener("click", async () => {
+      const textToSend = greetingText.value.trim();
+      if (!textToSend) return;
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "Поздравление",
+            text: textToSend
+          });
+          shareModal.classList.remove("open");
+        } catch (err) {
+          // Пользователь закрыл системное меню выбора мессенджера
+        }
+      } else {
+        await navigator.clipboard.writeText(textToSend);
+        alert("Текст поздравления скопирован в буфер обмена! Вставьте его в нужный мессенджер.");
+        shareModal.classList.remove("open");
+      }
     });
 
     renderList();
