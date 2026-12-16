@@ -319,11 +319,11 @@
     <div class="sticky-controls">
       <div class="actions-row" style="margin-bottom: 16px;">
         <button id="btnImportFile" class="btn">Из файла (.ics/.vcf)</button>
-        <button id="btnSort" class="btn">Сортировка</button>
         <button id="btnExportIcs" class="btn" style="margin-left: auto;">В календарь</button>
       </div>
       <div class="actions-row" style="margin-bottom: 0;">
         <button id="btnAdd" class="btn">Добавить</button>
+        <button id="btnSort" class="btn">Сортировка</button>
         <input id="fileInput" type="file" accept=".ics,.vcf,text/calendar,text/vcard" style="display:none" />
       </div>
       <div id="statusText" class="status-text" style="display:none; margin-top: 8px; margin-bottom: 0;"></div>
@@ -1075,6 +1075,7 @@
         { name: "День Победы", day: 9, month: 5 },
         { name: "Троица (Пятидесятница)", day: trinity.getDate(), month: trinity.getMonth() + 1 },
         { name: "День защиты детей", day: 1, month: 6 },
+        { name: "День эколога", day: 5, month: 6 },
         { name: "День России", day: 12, month: 6 },
         { name: "День памяти и скорби", day: 22, month: 6 },
         { name: "Ивана Купалы", day: 7, month: 7 },
@@ -1084,9 +1085,12 @@
         { name: "День знаний", day: 1, month: 9 },
         { name: "День программиста", day: progDay.getDate(), month: progDay.getMonth() + 1 },
         { name: "День учителя", day: 5, month: 10 },
+        { name: "День работника сельского хозяйства и перерабатывающей промышленности", day: getNthWeekdayOfMonth(year, 9, 0, 2), month: 10 },
+        { name: "День отца", day: getNthWeekdayOfMonth(year, 9, 0, 3), month: 10 },
         { name: "День народного единства", day: 4, month: 11 },
         { name: "День матери", day: new Date(year, 10, 30 - new Date(year, 10, 30).getDay()).getDate(), month: 11 },
         { name: "День Конституции РФ", day: 12, month: 12 }
+        { name: "День энергетика", day: 22, month: 12 }
       ];
     }
 
