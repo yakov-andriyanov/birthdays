@@ -1043,7 +1043,13 @@
       return julian;
     }
 
-            function getBuiltInHolidays(year) {
+    function getNthWeekdayOfMonth(year, monthIndex, weekday, nth) {
+      const firstDay = new Date(year, monthIndex, 1).getDay();
+      const offset = (weekday - firstDay + 7) % 7;
+      return 1 + offset + (nth - 1) * 7;
+    }
+
+    function getBuiltInHolidays(year) {
       const easter = getOrthodoxEaster(year);
       const shiftDays = (baseDate, days) => {
         const d = new Date(baseDate);
